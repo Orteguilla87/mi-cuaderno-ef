@@ -7,7 +7,6 @@ import {
   MessageSquareText,
   Minus,
   Plus,
-  Shuffle,
   Table2,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -15,6 +14,7 @@ import { BadgeEtapa } from '../components/Badge'
 import { SelectorGrupo } from '../components/SelectorGrupo'
 import { Cabecera } from '../components/Cabecera'
 import { Campo } from '../components/Campo'
+import { EquiposDelGrupo } from '../components/EquiposDelGrupo'
 import { EstadoVacio } from '../components/EstadoVacio'
 import { Hoja } from '../components/Hoja'
 import { HojaConfirmar } from '../components/HojaConfirmar'
@@ -210,15 +210,10 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
                 Cuaderno
               </button>
             )}
-            <button
-              className="btn-suave col-span-2"
-              onClick={() => navegar(`/equipos/${grupoId}`)}
-            >
-              <Shuffle size={20} aria-hidden />
-              Generar equipos
-            </button>
           </div>
         )}
+
+        {alumnos && <EquiposDelGrupo grupoId={grupoId} hayAlumnado={alumnos.length > 0} />}
 
         <div className="grid grid-cols-2 gap-2">
           <button className="btn-suave" onClick={() => setHoja('importar')}>
