@@ -1,8 +1,11 @@
-import { Check, ChevronDown, Plus } from 'lucide-react'
+import { Check, ChevronDown, Plus, Users2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Grupo } from '../db/types'
 import { BadgeEtapa } from './Badge'
 import { variablesColor } from './SelectorColor'
+
+const CLASE_ACCION =
+  'flex min-h-tap w-full items-center gap-2 rounded-xl px-2.5 text-left text-sm font-semibold text-primario transition hover:bg-agua-claro dark:text-agua dark:hover:bg-noche-elevada'
 
 /**
  * Desplegable de grupo (§ Bloque 6.2): sustituye a las píldoras sueltas, que en
@@ -17,6 +20,7 @@ export function SelectorGrupo({
   tono = 'claro',
   sinSeleccion = false,
   onNuevo,
+  onCrearEquipos,
 }: {
   grupos: Grupo[]
   valor: string | null
@@ -39,6 +43,8 @@ export function SelectorGrupo({
   sinSeleccion?: boolean
   /** Añade «Nuevo grupo» al final de la lista. */
   onNuevo?: () => void
+  /** Añade «Crear equipos» (del grupo elegido) bajo la lista de grupos. */
+  onCrearEquipos?: () => void
 }) {
   const [abierto, setAbierto] = useState(false)
   const contenedorRef = useRef<HTMLDivElement>(null)
@@ -135,19 +141,34 @@ export function SelectorGrupo({
               </button>
             </li>
           ))}
-          {onNuevo && (
+          {(onCrearEquipos || onNuevo) && (
             <li role="presentation" className="mt-1 border-t border-borde pt-1 dark:border-noche-borde">
-              <button
-                type="button"
-                onClick={() => {
-                  setAbierto(false)
-                  onNuevo()
-                }}
-                className="flex min-h-tap w-full items-center gap-2 rounded-xl px-2.5 text-left text-sm font-semibold text-primario transition hover:bg-agua-claro dark:text-agua dark:hover:bg-noche-elevada"
-              >
-                <Plus size={16} strokeWidth={3} className="shrink-0" aria-hidden />
-                Nuevo grupo
-              </button>
+              {onCrearEquipos && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAbierto(false)
+                    onCrearEquipos()
+                  }}
+                  className={CLASE_ACCION}
+                >
+                  <Users2 size={16} className="shrink-0" aria-hidden />
+                  Crear equipos
+                </button>
+              )}
+              {onNuevo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAbierto(false)
+                    onNuevo()
+                  }}
+                  className={CLASE_ACCION}
+                >
+                  <Plus size={16} strokeWidth={3} className="shrink-0" aria-hidden />
+                  Nuevo grupo
+                </button>
+              )}
             </li>
           )}
         </ul>

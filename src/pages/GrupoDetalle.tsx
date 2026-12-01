@@ -89,6 +89,9 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
     )
   }
 
+  // No es cambiar de grupo sino entrar en otra pantalla: apila, y «Atrás» vuelve.
+  const abrirEquipos = () => navegar(`/equipos/${grupoId}`)
+
   async function eliminarGrupo() {
     if (!grupo) return
     const ids = (alumnos ?? []).map((a) => a.id)
@@ -150,11 +153,12 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
            lateral, y «Atrás» tiene que seguir saliendo al listado de grupos y
            no ir devolviendo por los grupos que se han ido mirando. */
         tituloSlot={
-          grupos.length > 1 ? (
+          grupos.length > 0 ? (
             <SelectorGrupo
               grupos={grupos}
               valor={grupo.id}
               tono="cabecera"
+              onCrearEquipos={abrirEquipos}
               onCambio={(id) => {
                 const destino = grupos.find((g) => g.id === id)
                 if (destino) reemplazarRuta(rutaEnOtroGrupo(ruta, destino))

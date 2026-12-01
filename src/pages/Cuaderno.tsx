@@ -415,6 +415,7 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
             valor={idEfectivo}
             onCambio={cambiarDeGrupo}
             onNuevo={nuevoGrupo.abrir}
+            onCrearEquipos={() => navegar(`/equipos/${idEfectivo}`)}
           />
         </div>
         {/* Escritorio (Bloque F3): chips a la vista, como en Informes. Va DESPUÉS

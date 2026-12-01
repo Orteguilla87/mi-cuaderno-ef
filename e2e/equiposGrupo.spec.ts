@@ -53,3 +53,22 @@ test('sin alumnado la sección se ve y explica qué falta', async ({ page }) => 
   await expect(seccion(page).getByRole('button', { name: 'Crear equipos' })).toBeDisabled()
   await expect(seccion(page).getByText('Añade alumnado al grupo para crear equipos.')).toBeVisible()
 })
+
+async function crearDesdeDesplegable(page: Page) {
+  await page.getByRole('button', { name: 'Grupo: 6ºA. Cambiar de grupo' }).click()
+  await page.getByRole('button', { name: 'Crear equipos' }).last().click()
+  await expect(page).toHaveURL(/#\/equipos\/g1$/)
+  await expect(page.getByRole('button', { name: 'Generar equipos' })).toBeVisible()
+}
+
+test('el desplegable de la ficha ofrece «Crear equipos», también con un solo grupo', async ({ page }) => {
+  await entrar(page, 8)
+  await crearDesdeDesplegable(page)
+})
+
+test('el desplegable del Cuaderno ofrece «Crear equipos»', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'en escritorio el Cuaderno usa chips, no desplegable')
+  await entrar(page, 8)
+  await page.goto('/#/cuaderno/g1')
+  await crearDesdeDesplegable(page)
+})
