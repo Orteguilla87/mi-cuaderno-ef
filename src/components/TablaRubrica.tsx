@@ -52,6 +52,7 @@ export function TablaRubrica({
   filas,
   alumnos,
   valores,
+  alumnoInicial,
   onCambiar,
   onCerrar,
 }: {
@@ -60,6 +61,8 @@ export function TablaRubrica({
   filas: FilaInstrumento[]
   alumnos: Alumno[]
   valores: Map<string, ValorCelda>
+  /** Alumno cuya celda del Cuaderno se pulsó: se abre en su fila. */
+  alumnoInicial?: string
   onCambiar: (columna: Columna, alumnoId: string, cambios: Cambios) => Promise<() => Promise<void>>
   onCerrar: () => void
 }) {
@@ -69,6 +72,27 @@ export function TablaRubrica({
   const [editando, setEditando] = useState<(PosicionRubrica & { ancla: DOMRect }) | null>(null)
   const disparadorRef = useRef<HTMLButtonElement | null>(null)
   const tablaRef = useRef<HTMLTableElement>(null)
+  /** Fila resaltada: la del alumno de partida y, después, la que se califica. */
+  const [filaActiva, setFilaActiva] = useState(alumnoInicial)
+
+  // Al abrir sobre un alumno: su fila a la vista y el foco en su primer
+  // criterio sin nivel (o el primero si los tiene todos). Corre después del
+  // foco inicial de la Hoja —los efectos del hijo van antes—, y solo al montar:
+  // a partir de ahí manda quien califica.
+  useEffect(() => {
+    if (!alumnoInicial || !rubrica) return
+    const fila = alumnos.findIndex((a) => a.id === alumnoInicial)
+    if (fila < 0) return
+    const marcados = valores.get(`${columna.id}|${alumnoInicial}`)?.rubrica
+    const criterio = Math.max(0, rubrica.criterios.findIndex((c) => !marcados?.[c.id]))
+    const boton = tablaRef.current?.querySelector<HTMLButtonElement>(
+      `[data-celda="${fila}:${criterio}"]`,
+    )
+    if (!boton) return
+    situarCelda(boton)
+    boton.focus({ preventScroll: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   if (!rubrica) return null
   const dims = { filas: alumnos.length, criterios: rubrica.criterios.length }
@@ -87,7 +111,13 @@ export function TablaRubrica({
     if (!boton) return cerrarPopover()
     boton.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     disparadorRef.current = boton
+    seguirFila(pos.fila)
     setEditando({ ...pos, ancla: boton.getBoundingClientRect() })
+  }
+
+  /** El resaltado acompaña a la fila que se califica, si se abrió en un alumno. */
+  function seguirFila(fila: number) {
+    if (alumnoInicial) setFilaActiva(alumnos[fila].id)
   }
 
   function elegirNivel(pos: PosicionRubrica, nivelId: string | undefined) {
@@ -206,22 +236,33 @@ export function TablaRubrica({
             </thead>
             <tbody>
               {alumnos.map((a, fila) => {
+                const activa = filaActiva === a.id
                 const valor = valores.get(`${columna.id}|${a.id}`)
                 const resultado = notaInstrumento({ columna, filas, rubrica }, valor, valorNormalizado)
                 const nombre = formatearNombre(a, config.formatoNombre)
                 return (
-                  <tr key={a.id} className={fila % 2 ? 'bg-agua-claro/30 dark:bg-noche-elevada/30' : ''}>
+                  <tr
+                    key={a.id}
+                    data-resaltada={activa || undefined}
+                    aria-current={activa || undefined}
+                    className={
+                      activa ? 'bg-primario/15' : fila % 2 ? 'bg-agua-claro/30 dark:bg-noche-elevada/30' : ''
+                    }
+                  >
                     <th
                       scope="row"
                       className={
                         'sticky left-0 z-[1] border-b border-r border-borde px-2 py-2 text-left text-sm font-semibold dark:border-noche-borde apaisado:!w-[120px] apaisado:!min-w-[120px] ' +
-                        (fila % 2
-                          ? 'bg-[rgb(238,245,246)] dark:bg-noche-superficie'
-                          : 'bg-superficie dark:bg-noche-superficie')
+                        (activa
+                          ? // Columna fija y opaca: superficie + capa y filete del primario.
+                            'bg-superficie shadow-[inset_4px_0_0_rgb(var(--primary)),inset_0_0_0_999px_rgb(var(--primary)/0.15)] dark:bg-noche-superficie'
+                          : fila % 2
+                            ? 'bg-sup-fila'
+                            : 'bg-superficie dark:bg-noche-superficie')
                       }
                       style={{ minWidth: anchoColumnaAlumno, width: anchoColumnaAlumno }}
                     >
-                      <span className="block truncate">{nombre}</span>
+                      <span className={'block truncate' + (activa ? ' font-extrabold' : '')}>{nombre}</span>
                     </th>
                     {rubrica.criterios.map((c, ci) => {
                       const nivelId = valor?.rubrica?.[c.id]
@@ -229,10 +270,11 @@ export function TablaRubrica({
                       return (
                         <td key={c.id} className="border-b border-r border-borde p-0 dark:border-noche-borde">
                           <button
-                            className="flex h-14 w-full items-center justify-center active:scale-95"
+                            className="flex h-14 w-full items-center justify-center active:scale-95 focus:outline-none focus:ring-4 focus:ring-inset focus:ring-primario/40"
                             data-celda={`${fila}:${ci}`}
                             onClick={(e) => {
                               disparadorRef.current = e.currentTarget
+                              seguirFila(fila)
                               setEditando({
                                 fila,
                                 criterio: ci,
@@ -313,6 +355,24 @@ export function TablaRubrica({
       )}
     </>
   )
+}
+
+/**
+ * Desplaza SOLO la zona de la tabla hasta dejar la celda a la vista: la fila
+ * centrada bajo la cabecera fija y el criterio a la derecha de la columna
+ * Alumno. `scrollIntoView` movería también la hoja y la página.
+ */
+function situarCelda(boton: HTMLElement) {
+  const zona = boton.closest<HTMLElement>('[data-desplazable]')
+  const tabla = boton.closest('table')
+  if (!zona || !tabla) return
+  const z = zona.getBoundingClientRect()
+  const c = boton.getBoundingClientRect()
+  const cabecera = tabla.tHead?.getBoundingClientRect().height ?? 0
+  if (c.top < z.top + cabecera || c.bottom > z.bottom)
+    zona.scrollTop += c.top - z.top - cabecera - (z.height - cabecera - c.height) / 2
+  const fija = tabla.tHead?.rows[0]?.cells[0]?.getBoundingClientRect().width ?? 0
+  if (c.left < z.left + fija || c.right > z.right) zona.scrollLeft += c.left - z.left - fija
 }
 
 /**

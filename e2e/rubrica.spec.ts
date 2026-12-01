@@ -106,3 +106,48 @@ test('móvil: la hoja no cambia de ancho ni genera scroll lateral de página', a
   expect(await sinScrollLateral(page)).toBe(true)
   await page.screenshot({ path: info.outputPath('rubrica.png') })
 })
+
+// En los dos proyectos: escritorio y móvil.
+test('se abre en el alumno pulsado, con foco en su primer criterio sin nivel', async ({ page }) => {
+  await sembrar(page)
+  await page.evaluate(async () => {
+    const { db } = await import('/src/db/db.ts')
+    await db.valores.put({
+      id: 'v1', columnaId: 'col-r', alumnoId: 'a23', rubrica: { k0: 'n3' }, actualizado: Date.now(),
+    } as never)
+  })
+  await celdaCuaderno(page, '23').click()
+  const panel = hojaRubrica(page)
+  const fila = panel.locator('tbody tr[data-resaltada]')
+  await expect(fila).toContainText('Nombre23')
+  await expect(panel.locator('[data-celda="23:0"]')).toHaveText('3')
+  const celda = panel.locator('[data-celda="23:1"]')
+  await expect(celda).toBeFocused()
+  await expect(celda).toBeInViewport()
+  // Dentro de la zona desplazable, no tapada por la cabecera fija.
+  const cabecera = (await panel.locator('thead').boundingBox())!
+  expect((await celda.boundingBox())!.y).toBeGreaterThanOrEqual(cabecera.y + cabecera.height - 1)
+  expect(await sinScrollLateral(page)).toBe(true)
+
+  // Teclado: Enter abre las opciones, otro Enter marca y avanza.
+  await page.getByRole('radio', { name: 'Siguiente criterio' }).click()
+  await celda.press('Enter')
+  const opciones = page.getByRole('dialog', { name: /Nombre23.*Lanza/ })
+  await opciones.getByRole('button', { name: /Nivel 2/ }).press('Enter')
+  await expect(page.getByRole('dialog', { name: /Nombre23.*Colabora/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+})
+
+test('«Siguiente alumno» avanza desde la fila abierta y el resaltado la acompaña', async ({ page }) => {
+  await sembrar(page)
+  await celdaCuaderno(page, '23').click()
+  const panel = hojaRubrica(page)
+  await expect(panel.locator('[data-celda="23:0"]')).toBeFocused()
+  await page.getByRole('radio', { name: 'Siguiente alumno' }).click()
+  await panel.locator('[data-celda="23:0"]').click()
+  await page.getByRole('dialog', { name: /Nombre23/ }).getByRole('button', { name: /Nivel 4/ }).click()
+  await expect(page.getByRole('dialog', { name: /Nombre24.*Coordina/ })).toBeVisible()
+  const fila = panel.locator('tbody tr[data-resaltada]')
+  await expect(fila).toHaveCount(1)
+  await expect(fila).toContainText('Nombre24')
+})

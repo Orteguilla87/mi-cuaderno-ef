@@ -132,7 +132,9 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
   const [trimestre, setTrimestre] = useState<Trimestre>(1)
   const [configurando, setConfigurando] = useState<Columna | 'nueva' | null>(null)
   const [evaluando, setEvaluando] = useState<{ columna: Columna; indice: number } | null>(null)
-  const [tablaRubrica, setTablaRubrica] = useState<Columna | null>(null)
+  const [tablaRubrica, setTablaRubrica] = useState<{ columna: Columna; alumnoId?: string } | null>(
+    null,
+  )
   const [aplicando, setAplicando] = useState<Columna | null>(null)
   const [sorteando, setSorteando] = useState(false)
   const [pegando, setPegando] = useState(false)
@@ -268,7 +270,7 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
    * a avanzar a mano hasta la fila que se acababa de tocar.
    */
   function abrirEditor(columna: Columna, indice: number) {
-    if (columna.tipo === 'rubrica') setTablaRubrica(columna)
+    if (columna.tipo === 'rubrica') setTablaRubrica({ columna, alumnoId: alumnos?.[indice]?.id })
     else setEvaluando({ columna, indice })
   }
 
@@ -588,11 +590,14 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
 
       {tablaRubrica && (
         <TablaRubrica
-          columna={tablaRubrica}
+          columna={tablaRubrica.columna}
           rubrica={
-            tablaRubrica.rubricaId ? mapaRubricas.get(tablaRubrica.rubricaId) : undefined
+            tablaRubrica.columna.rubricaId
+              ? mapaRubricas.get(tablaRubrica.columna.rubricaId)
+              : undefined
           }
-          filas={filasRubrica?.get(tablaRubrica.id) ?? []}
+          filas={filasRubrica?.get(tablaRubrica.columna.id) ?? []}
+          alumnoInicial={tablaRubrica.alumnoId}
           alumnos={alumnos ?? []}
           valores={mapaValores}
           onCambiar={cambiar}
