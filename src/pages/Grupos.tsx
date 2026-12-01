@@ -198,14 +198,20 @@ function GrupoTarjeta({ grupo: g, alumnos }: { grupo: Grupo; alumnos: number }) 
   )
 }
 
-function HojaNuevoGrupo({
+/**
+ * Alta de grupo. Es el único flujo de creación: el Cuaderno abre esta misma
+ * hoja. Con `onCreado`, quien la abre decide a dónde ir; sin él, a la ficha.
+ */
+export function HojaNuevoGrupo({
   abierta,
   onCerrar,
   orden,
+  onCreado,
 }: {
   abierta: boolean
   onCerrar: () => void
   orden: number
+  onCreado?: (grupo: Grupo) => void
 }) {
   const mostrarAviso = useUI((s) => s.mostrarAviso)
   const [nombre, setNombre] = useState('')
@@ -234,12 +240,13 @@ function HojaNuevoGrupo({
       orden,
       horario,
     })
-    onCerrar()
     setNombre('')
     setHorario([])
     mostrarAviso(`Grupo «${grupo.nombre}» creado`, async () => {
       await db.grupos.delete(grupo.id)
     })
+    if (onCreado) return onCreado(grupo)
+    onCerrar()
     navegar(`/grupos/${grupo.id}`)
   }
 

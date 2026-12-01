@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Grupo } from '../db/types'
 import { BadgeEtapa } from './Badge'
@@ -16,6 +16,7 @@ export function SelectorGrupo({
   onCambio,
   tono = 'claro',
   sinSeleccion = false,
+  onNuevo,
 }: {
   grupos: Grupo[]
   valor: string | null
@@ -36,6 +37,8 @@ export function SelectorGrupo({
    * lista: lo que se ve tiene que ser lo que hay elegido (Vincular alumnado).
    */
   sinSeleccion?: boolean
+  /** Añade «Nuevo grupo» al final de la lista. */
+  onNuevo?: () => void
 }) {
   const [abierto, setAbierto] = useState(false)
   const contenedorRef = useRef<HTMLDivElement>(null)
@@ -132,6 +135,21 @@ export function SelectorGrupo({
               </button>
             </li>
           ))}
+          {onNuevo && (
+            <li role="presentation" className="mt-1 border-t border-borde pt-1 dark:border-noche-borde">
+              <button
+                type="button"
+                onClick={() => {
+                  setAbierto(false)
+                  onNuevo()
+                }}
+                className="flex min-h-tap w-full items-center gap-2 rounded-xl px-2.5 text-left text-sm font-semibold text-primario transition hover:bg-agua-claro dark:text-agua dark:hover:bg-noche-elevada"
+              >
+                <Plus size={16} strokeWidth={3} className="shrink-0" aria-hidden />
+                Nuevo grupo
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>

@@ -29,6 +29,8 @@ import { SelectorGrupo } from '../components/SelectorGrupo'
 import { ChipsGrupo } from '../components/ChipsGrupo'
 import { useEsEscritorio } from '../lib/useEsEscritorio'
 import { SorteoAlumno } from '../components/SorteoAlumno'
+import { HojaNuevoGrupo } from './Grupos'
+import { useHojaConAtras } from '../lib/useHojaConAtras'
 import { TablaRubrica } from '../components/TablaRubrica'
 import {
   agruparPorUnidad,
@@ -129,6 +131,10 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
     if (grupoIdInicial) reemplazarRuta(`/cuaderno/${id}`)
   }
 
+  // El alta de grupo es la de «Grupos», abierta aquí: cancelar, «Atrás» o
+  // guardar dejan en el Cuaderno; al guardar, con el grupo nuevo elegido.
+  const nuevoGrupo = useHojaConAtras<string>(cambiarDeGrupo)
+
   const [trimestre, setTrimestre] = useState<Trimestre>(1)
   const [configurando, setConfigurando] = useState<Columna | 'nueva' | null>(null)
   const [evaluando, setEvaluando] = useState<{ columna: Columna; indice: number } | null>(null)
@@ -154,7 +160,11 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
   useEffect(() => {
     if (grupoIdInicial) return
     if (grupos && grupos.length > 0 && !grupos.some((g) => g.id === grupoIdGuardado)) {
-      fijarGrupoActivo(grupos[0].id)
+      // La lista puede ir un paso por detrás de un grupo recién creado: antes
+      // de pisar la elección se mira en la base que de verdad no esté.
+      void db.grupos.get(grupoIdGuardado ?? '').then((existe) => {
+        if (!existe) fijarGrupoActivo(grupos[0].id)
+      })
     }
   }, [grupoIdInicial, grupos, grupoIdGuardado, fijarGrupoActivo])
 
@@ -285,6 +295,14 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
       </>
     )
   }
+  const hojaNuevoGrupo = (
+    <HojaNuevoGrupo
+      abierta={nuevoGrupo.abierta}
+      onCerrar={() => nuevoGrupo.cerrar()}
+      onCreado={(g) => nuevoGrupo.cerrar(g.id)}
+      orden={grupos.length}
+    />
+  )
   if (grupos.length === 0) {
     return (
       <>
@@ -295,12 +313,13 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
             titulo="Todavía no hay grupos"
             descripcion="El cuaderno se organiza por grupo y trimestre."
             accion={
-              <button className="btn-primario w-full" onClick={() => navegar('/grupos')}>
-                Ir a Grupos
+              <button className="btn-primario w-full" onClick={nuevoGrupo.abrir}>
+                Crear grupo
               </button>
             }
           />
         </div>
+        {hojaNuevoGrupo}
       </>
     )
   }
@@ -378,7 +397,12 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
             ruta; se reemplaza, no se apila, para que «Atrás» siga devolviendo
             al origen desde el que se entró. */}
         <div className="lg:hidden">
-          <SelectorGrupo grupos={grupos} valor={idEfectivo} onCambio={cambiarDeGrupo} />
+          <SelectorGrupo
+            grupos={grupos}
+            valor={idEfectivo}
+            onCambio={cambiarDeGrupo}
+            onNuevo={nuevoGrupo.abrir}
+          />
         </div>
         {/* Escritorio (Bloque F3): chips a la vista, como en Informes. Va DESPUÉS
             del desplegable para que en móvil el `space-y` no cambie. */}
@@ -386,6 +410,7 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
           grupos={grupos}
           valor={idEfectivo ?? undefined}
           onCambio={cambiarDeGrupo}
+          onNuevo={nuevoGrupo.abrir}
           className="hidden lg:!mt-0 lg:flex"
         />
 
@@ -544,6 +569,8 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
       )}
 
       {!pieEnRejilla && pieTrimestre}
+
+      {hojaNuevoGrupo}
 
       <HojaPesosTrimestre
         abierta={repartiendo}

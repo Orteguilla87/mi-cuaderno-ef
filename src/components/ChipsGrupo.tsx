@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import type { Grupo } from '../db/types'
 import { variablesColor } from './SelectorColor'
 
@@ -10,11 +11,14 @@ export function ChipsGrupo({
   valor,
   onCambio,
   className = '',
+  onNuevo,
 }: {
   grupos: Grupo[]
   valor: string | undefined
   onCambio: (id: string) => void
   className?: string
+  /** Añade el chip «Nuevo grupo» al final. */
+  onNuevo?: () => void
 }) {
   return (
     <div role="group" aria-label="Grupo" className={'flex flex-wrap gap-2 ' + className}>
@@ -38,6 +42,15 @@ export function ChipsGrupo({
           {g.nombre}
         </button>
       ))}
+      {onNuevo && (
+        <button
+          onClick={onNuevo}
+          className="pildora min-h-11 gap-1.5 border border-dashed border-primario px-3 text-primario dark:border-agua dark:text-agua"
+        >
+          <Plus size={14} strokeWidth={3} aria-hidden />
+          Nuevo grupo
+        </button>
+      )}
     </div>
   )
 }
