@@ -17,7 +17,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { GripVertical, Users } from 'lucide-react'
 import { useState } from 'react'
 import { BadgeEtapa } from '../components/Badge'
-import { Cabecera } from '../components/Cabecera'
+import { AccionCabecera, Cabecera } from '../components/Cabecera'
 import { SelectorColor, variablesColor } from '../components/SelectorColor'
 import { Campo } from '../components/Campo'
 import { EstadoVacio } from '../components/EstadoVacio'
@@ -32,6 +32,7 @@ import { DURACION_SESION_MIN, sumarMinutos } from '../lib/horas'
 import { COLOR_POR_DEFECTO, colorPorId } from '../lib/paleta'
 import { navegar } from '../lib/router'
 import { useUI } from '../store/ui'
+import { useHojaConAtras } from '../lib/useHojaConAtras'
 
 const DIAS = ['L', 'M', 'X', 'J', 'V'] as const
 
@@ -45,7 +46,8 @@ function resumenHorario(horario: FranjaHorario[]): string[] {
 }
 
 export function Grupos() {
-  const [abierta, setAbierta] = useState(false)
+  // Alta desde aquí: cancelar, «Atrás» o guardar dejan en la lista.
+  const nuevoGrupo = useHojaConAtras<string>(() => {})
   const mostrarAviso = useUI((s) => s.mostrarAviso)
 
   const grupos = useLiveQuery(async () => {
@@ -99,9 +101,9 @@ export function Grupos() {
         titulo="Grupos"
         subtitulo={grupos ? `${grupos.length} grupo${grupos.length === 1 ? '' : 's'}` : undefined}
         acciones={
-          <button className="btn-primario" onClick={() => setAbierta(true)}>
+          <AccionCabecera destacada onClick={nuevoGrupo.abrir}>
             + Grupo
-          </button>
+          </AccionCabecera>
         }
       />
 
@@ -112,7 +114,7 @@ export function Grupos() {
             titulo="Todavía no hay grupos"
             descripcion="Crea tu primer grupo y pega el listado de alumnado."
             accion={
-              <button className="btn-primario w-full" onClick={() => setAbierta(true)}>
+              <button className="btn-primario w-full" onClick={nuevoGrupo.abrir}>
                 Crear grupo
               </button>
             }
@@ -132,7 +134,12 @@ export function Grupos() {
         )}
       </div>
 
-      <HojaNuevoGrupo abierta={abierta} onCerrar={() => setAbierta(false)} orden={grupos?.length ?? 0} />
+      <HojaNuevoGrupo
+        abierta={nuevoGrupo.abierta}
+        onCerrar={() => nuevoGrupo.cerrar()}
+        onCreado={(g) => nuevoGrupo.cerrar(g.id)}
+        orden={grupos?.length ?? 0}
+      />
     </>
   )
 }
@@ -199,8 +206,8 @@ function GrupoTarjeta({ grupo: g, alumnos }: { grupo: Grupo; alumnos: number }) 
 }
 
 /**
- * Alta de grupo. Es el único flujo de creación: el Cuaderno abre esta misma
- * hoja. Con `onCreado`, quien la abre decide a dónde ir; sin él, a la ficha.
+ * Alta de grupo. Es el único flujo de creación: «Grupos» y el Cuaderno abren
+ * esta misma hoja, y quien la abre decide a dónde se vuelve.
  */
 export function HojaNuevoGrupo({
   abierta,
@@ -211,7 +218,7 @@ export function HojaNuevoGrupo({
   abierta: boolean
   onCerrar: () => void
   orden: number
-  onCreado?: (grupo: Grupo) => void
+  onCreado: (grupo: Grupo) => void
 }) {
   const mostrarAviso = useUI((s) => s.mostrarAviso)
   const [nombre, setNombre] = useState('')
@@ -245,9 +252,7 @@ export function HojaNuevoGrupo({
     mostrarAviso(`Grupo «${grupo.nombre}» creado`, async () => {
       await db.grupos.delete(grupo.id)
     })
-    if (onCreado) return onCreado(grupo)
-    onCerrar()
-    navegar(`/grupos/${grupo.id}`)
+    onCreado(grupo)
   }
 
   return (
