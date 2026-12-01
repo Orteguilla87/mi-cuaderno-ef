@@ -15,6 +15,7 @@ import {
   Shuffle,
   SlidersHorizontal,
   Table2,
+  Users2,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Cabecera } from '../components/Cabecera'
@@ -29,6 +30,7 @@ import { SelectorGrupo } from '../components/SelectorGrupo'
 import { ChipsGrupo } from '../components/ChipsGrupo'
 import { useEsEscritorio } from '../lib/useEsEscritorio'
 import { SorteoAlumno } from '../components/SorteoAlumno'
+import { HojaEquipos } from '../components/HojaEquipos'
 import { HojaNuevoGrupo } from './Grupos'
 import { useHojaConAtras } from '../lib/useHojaConAtras'
 import { TablaRubrica } from '../components/TablaRubrica'
@@ -146,6 +148,7 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
   const [pegando, setPegando] = useState(false)
   const [repartiendo, setRepartiendo] = useState(false)
   const [vistaAbierta, setVistaAbierta] = useState(false)
+  const [viendoEquipos, setViendoEquipos] = useState(false)
 
   const grupos = useLiveQuery(async () => {
     return gruposVisibles()
@@ -448,7 +451,7 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
             vista; el resto (crear columna, copiar estructura, pesos, vista
             de la rejilla) son de configuración y se apilan en «Acciones»
             para no saturar la fila. */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {idEfectivo && (
             <button
               className="btn-suave w-11 shrink-0 px-0"
@@ -467,6 +470,13 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
               aria-label="Alumno aleatorio"
             >
               <Shuffle size={18} aria-hidden />
+            </button>
+          )}
+          {/* Con texto: un icono suelto no dice que aquí están los equipos. */}
+          {idEfectivo && (
+            <button className="btn-suave shrink-0 px-2.5 sm:px-4" onClick={() => setViendoEquipos(true)}>
+              <Users2 size={18} className="hidden sm:block" aria-hidden />
+              Equipos
             </button>
           )}
           <MenuAcciones
@@ -586,6 +596,15 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
 
       {hojaNuevoGrupo}
 
+      {idEfectivo && (
+        <HojaEquipos
+          abierta={viendoEquipos}
+          grupoId={idEfectivo}
+          hayAlumnado={!!alumnos?.length}
+          onCerrar={() => setViendoEquipos(false)}
+        />
+      )}
+
       <HojaPesosTrimestre
         abierta={repartiendo}
         grupo={grupo}
@@ -690,7 +709,7 @@ function MenuAcciones({
     <div ref={contenedorRef} className="relative shrink-0">
       <button
         type="button"
-        className="btn-suave shrink-0"
+        className="btn-suave shrink-0 px-3 sm:px-4"
         onClick={() => setAbierto((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={abierto}

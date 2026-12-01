@@ -7,6 +7,7 @@ import {
   MessageSquareText,
   Minus,
   Plus,
+  Shuffle,
   Table2,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -14,7 +15,6 @@ import { BadgeEtapa } from '../components/Badge'
 import { SelectorGrupo } from '../components/SelectorGrupo'
 import { Cabecera } from '../components/Cabecera'
 import { Campo } from '../components/Campo'
-import { EquiposDelGrupo } from '../components/EquiposDelGrupo'
 import { EstadoVacio } from '../components/EstadoVacio'
 import { Hoja } from '../components/Hoja'
 import { HojaConfirmar } from '../components/HojaConfirmar'
@@ -89,9 +89,6 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
     )
   }
 
-  // No es cambiar de grupo sino entrar en otra pantalla: apila, y «Atrás» vuelve.
-  const abrirEquipos = () => navegar(`/equipos/${grupoId}`)
-
   async function eliminarGrupo() {
     if (!grupo) return
     const ids = (alumnos ?? []).map((a) => a.id)
@@ -153,12 +150,11 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
            lateral, y «Atrás» tiene que seguir saliendo al listado de grupos y
            no ir devolviendo por los grupos que se han ido mirando. */
         tituloSlot={
-          grupos.length > 0 ? (
+          grupos.length > 1 ? (
             <SelectorGrupo
               grupos={grupos}
               valor={grupo.id}
               tono="cabecera"
-              onCrearEquipos={abrirEquipos}
               onCambio={(id) => {
                 const destino = grupos.find((g) => g.id === id)
                 if (destino) reemplazarRuta(rutaEnOtroGrupo(ruta, destino))
@@ -214,10 +210,15 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
                 Cuaderno
               </button>
             )}
+            <button
+              className="btn-suave col-span-2"
+              onClick={() => navegar(`/equipos/${grupoId}`)}
+            >
+              <Shuffle size={20} aria-hidden />
+              Generar equipos
+            </button>
           </div>
         )}
-
-        {alumnos && <EquiposDelGrupo grupoId={grupoId} hayAlumnado={alumnos.length > 0} />}
 
         <div className="grid grid-cols-2 gap-2">
           <button className="btn-suave" onClick={() => setHoja('importar')}>
