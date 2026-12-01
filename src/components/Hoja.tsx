@@ -12,6 +12,7 @@ export function Hoja({
   onCerrar,
   children,
   ancho,
+  tirador,
 }: {
   abierta: boolean
   titulo: string
@@ -19,6 +20,8 @@ export function Hoja({
   children: ReactNode
   /** Clases extra de ancho del panel, solo con prefijo `lg:` (de `DISPOSICION`). */
   ancho?: string
+  /** Clases extra del tirador superior (p. ej. `lg:hidden`). */
+  tirador?: string
 }) {
   useCapaAbierta(abierta)
   const idTitulo = useId()
@@ -88,7 +91,10 @@ export function Hoja({
         aria-modal="true"
         aria-labelledby={idTitulo}
       >
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-agua dark:bg-noche-borde" />
+        <div
+          data-tirador
+          className={`mx-auto mb-3 h-1.5 w-12 shrink-0 rounded-full bg-agua dark:bg-noche-borde${tirador ? ` ${tirador}` : ''}`}
+        />
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 id={idTitulo} className="text-xl font-bold text-primario dark:text-agua">
             {titulo}

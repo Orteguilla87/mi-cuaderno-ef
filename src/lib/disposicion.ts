@@ -61,4 +61,23 @@ export const DISPOSICION = {
     cuerpo: 'grid grid-cols-1 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]',
     movimientos: 'grid grid-cols-1 gap-1 lg:grid-cols-2 lg:gap-x-6',
   },
+
+  /**
+   * Hoja de evaluación de rúbrica del Cuaderno. Solo escritorio: todo lleva
+   * `lg:`, el móvil es el de la hoja inferior.
+   * - panel: ocupa el área de contenido (a la derecha de la barra lateral de
+   *   15rem) con 1rem por lado y casi todo el alto; la tabla se queda el resto.
+   * - criterio: mínimo legible de 220 px (204 + el relleno de la celda). Va en
+   *   un bloque dentro del `th`, porque una celda de tabla no respeta su propio
+   *   `min-width`. El texto se parte en líneas; si no caben, scroll horizontal.
+   */
+  rubrica: {
+    panel:
+      'lg:ml-60 lg:flex lg:h-[96dvh] lg:max-h-[96dvh] lg:w-[calc(100%-17rem)] lg:max-w-none lg:flex-col',
+    tirador: 'lg:hidden',
+    // Sin relleno lateral: esos 32 px son para los criterios.
+    desplazable: 'lg:max-h-none lg:min-h-0 lg:flex-1 lg:px-0',
+    tabla: 'lg:w-full',
+    criterio: 'lg:min-w-[204px]',
+  },
 } as const

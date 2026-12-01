@@ -19,6 +19,7 @@ import {
   type ModoAvanceRubrica,
   type PosicionRubrica,
 } from '../lib/avanceCalificacion'
+import { DISPOSICION } from '../lib/disposicion'
 import { formatearNombre } from '../lib/nombres'
 import { useAvanceCalificacion } from '../store/avanceCalificacion'
 import { useUI } from '../store/ui'
@@ -142,7 +143,13 @@ export function TablaRubrica({
 
   return (
     <>
-      <Hoja abierta titulo={columna.titulo} onCerrar={onCerrar}>
+      <Hoja
+        abierta
+        titulo={columna.titulo}
+        onCerrar={onCerrar}
+        ancho={DISPOSICION.rubrica.panel}
+        tirador={DISPOSICION.rubrica.tirador}
+      >
         <SelectorModoAvance
           activo={avance.activo}
           modo={avance.modoRubrica}
@@ -154,8 +161,14 @@ export function TablaRubrica({
         />
         {/* Scroll propio en los dos ejes, como la rejilla del Cuaderno: sin
             él la fila de criterios no tiene contra qué quedarse fija. */}
-        <div className="-mx-4 max-h-[60dvh] overflow-auto px-4 apaisado:max-h-[75dvh]">
-          <table ref={tablaRef} className="w-max border-separate border-spacing-0">
+        <div
+          data-desplazable
+          className={`-mx-4 max-h-[60dvh] overflow-auto px-4 apaisado:max-h-[75dvh] ${DISPOSICION.rubrica.desplazable}`}
+        >
+          <table
+            ref={tablaRef}
+            className={`w-max border-separate border-spacing-0 ${DISPOSICION.rubrica.tabla}`}
+          >
             <caption className="sr-only">Rúbrica: alumnado por criterio, con la nota de cada uno</caption>
             <thead>
               <tr>
@@ -178,9 +191,9 @@ export function TablaRubrica({
                     // Al girar, los criterios bajan de 140 a 112 px: con 4-6
                     // criterios es la diferencia entre verlos todos de un
                     // vistazo y tener que arrastrar la tabla para calificar.
-                    className="min-w-[140px] max-w-[220px] border-b-2 border-r border-borde bg-agua-claro px-2 py-2 text-left text-xs font-bold leading-snug text-primario-oscuro dark:border-noche-borde dark:bg-noche-elevada dark:text-agua sticky top-0 z-[2] apaisado:min-w-[112px] apaisado:max-w-[140px]"
+                    className="min-w-[140px] max-w-[220px] border-b-2 border-r border-borde bg-agua-claro px-2 py-2 text-left text-xs font-bold leading-snug text-primario-oscuro dark:border-noche-borde dark:bg-noche-elevada dark:text-agua sticky top-0 z-[2] apaisado:min-w-[112px] apaisado:max-w-[140px] lg:max-w-none"
                   >
-                    {c.titulo}
+                    <div className={`break-words ${DISPOSICION.rubrica.criterio}`}>{c.titulo}</div>
                   </th>
                 ))}
                 <th
