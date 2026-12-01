@@ -1,51 +1,48 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { RotateCcw, Shuffle, TableProperties, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { estadoCiclo, reiniciarCiclo, siguienteAleatorio, type EstadoSorteo } from '../db/aleatorio'
+import { gruposVisibles } from '../db/grupos'
 import { useCapaAbierta } from '../lib/capas'
 import { verAlumnoEnCuaderno } from '../store/filaCuaderno'
-
-/** Lo que espera el segundo toque de «Ver alumno» antes de volver a su estado. */
-const ESPERA_CONFIRMACION_MS = 4000
 
 /**
  * Sorteo «Alumno aleatorio» del Cuaderno (Bloque 4): a pantalla completa para
  * proyectar, con el mismo patrón que `Pizarra`. El ciclo vive en Dexie
  * (`db/aleatorio.ts`): sobrevive a recargas y a cerrar la app.
  */
-export function SorteoAlumno({ grupoId, onCerrar }: { grupoId: string; onCerrar: () => void }) {
+export function SorteoAlumno({
+  grupoId,
+  alumnoInicial,
+  onCerrar,
+}: {
+  grupoId: string
+  /** El que estaba a la vista: se repone al volver del Cuaderno. */
+  alumnoInicial?: string
+  onCerrar: () => void
+}) {
   const [estado, setEstado] = useState<EstadoSorteo | null>(null)
   const [soloPresentes, setSoloPresentes] = useState(false)
-  /**
-   * «Ver alumno» pide DOS toques. Esta pantalla se proyecta en la PDI, y el
-   * Cuaderno enseña a toda la clase con sus notas y etiquetas: el primer toque
-   * solo avisa de eso, y hace falta un segundo para salir. Además el botón es
-   * pequeño, discreto y está en la esquina contraria a «Sortear».
-   */
-  const [confirmandoVer, setConfirmandoVer] = useState(false)
+  // Sin un grupo del Cuaderno detrás no hay fila a la que ir.
+  const enCuaderno = useLiveQuery(
+    async () => (await gruposVisibles()).some((g) => g.id === grupoId),
+    [grupoId],
+  )
   useCapaAbierta(true)
 
   useEffect(() => {
-    if (!confirmandoVer) return
-    const t = window.setTimeout(() => setConfirmandoVer(false), ESPERA_CONFIRMACION_MS)
-    return () => window.clearTimeout(t)
-  }, [confirmandoVer])
-
-  useEffect(() => {
-    void estadoCiclo(grupoId).then(setEstado)
-  }, [grupoId])
+    void estadoCiclo(grupoId, alumnoInicial).then(setEstado)
+  }, [grupoId, alumnoInicial])
 
   async function sortear() {
-    setConfirmandoVer(false)
     if (estado?.agotado) await reiniciarCiclo(grupoId)
     setEstado(await siguienteAleatorio(grupoId, { soloPresentes }))
   }
 
-  function verAlumno() {
-    const elegido = estado?.elegido
-    if (!elegido) return
-    if (!confirmandoVer) return setConfirmandoVer(true)
+  /** Solo al pulsar: el sorteo nunca navega por su cuenta. */
+  function irASuFila(alumnoId: string) {
     onCerrar()
-    verAlumnoEnCuaderno(grupoId, elegido.id)
+    verAlumnoEnCuaderno(grupoId, alumnoId)
   }
 
   async function reiniciar() {
@@ -64,22 +61,16 @@ export function SorteoAlumno({ grupoId, onCerrar }: { grupoId: string; onCerrar:
         <X size={24} aria-hidden />
       </button>
 
-      {estado?.elegido && !estado.agotado && (
+      {/* Pequeño, discreto y en la esquina contraria a «Sortear»: esta
+          pantalla se proyecta, y el Cuaderno enseña a toda la clase. */}
+      {estado?.elegido && enCuaderno && (
         <button
-          onClick={verAlumno}
-          className={
-            'absolute left-4 top-4 flex min-h-[48px] max-w-[70%] items-center gap-2 rounded-xl px-3 text-left text-sm transition ' +
-            'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50 ' +
-            (confirmandoVer ? 'bg-white/20 font-semibold' : 'bg-transparent text-white/60 hover:text-white')
-          }
-          aria-label={
-            confirmandoVer
-              ? 'Confirmar: abrir el Cuaderno de toda la clase'
-              : `Ver a ${estado.elegido.alias || estado.elegido.nombre} en el Cuaderno`
-          }
+          onClick={() => irASuFila(estado.elegido!.id)}
+          className="absolute left-4 top-4 flex min-h-[48px] items-center gap-2 rounded-xl border border-white/30 px-3 text-sm text-white/80 transition
+                     hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
         >
           <TableProperties size={18} aria-hidden className="shrink-0" />
-          {confirmandoVer ? 'Abre el Cuaderno de toda la clase. Toca otra vez' : 'Ver alumno'}
+          Ir a su fila
         </button>
       )}
 
@@ -96,14 +87,16 @@ export function SorteoAlumno({ grupoId, onCerrar }: { grupoId: string; onCerrar:
           </label>
         )}
 
-        {estado?.agotado ? (
+        {estado?.elegido ? (
+          <p className="text-5xl font-bold">{estado.elegido.alias || estado.elegido.nombre}</p>
+        ) : estado?.agotado ? null : (
+          <p className="text-xl texto-suave">Toca «Sortear» para empezar.</p>
+        )}
+
+        {estado?.agotado && (
           <p className="text-2xl font-bold">
             Han salido todos ({estado.yaSalieron} de {estado.total})
           </p>
-        ) : estado?.elegido ? (
-          <p className="text-5xl font-bold">{estado.elegido.alias || estado.elegido.nombre}</p>
-        ) : (
-          <p className="text-xl texto-suave">Toca «Sortear» para empezar.</p>
         )}
 
         {estado && estado.total > 0 && (

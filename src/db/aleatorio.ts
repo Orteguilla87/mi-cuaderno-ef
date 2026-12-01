@@ -54,11 +54,14 @@ async function elegibles(
   return { candidatos, alumnos, yaSalieron, hayAsistenciaHoy: hayDatos }
 }
 
-/** Estado actual sin sortear: para pintar «7 de 24» al entrar en la pantalla. */
-export async function estadoCiclo(grupoId: string): Promise<EstadoSorteo> {
+/**
+ * Estado actual sin sortear: para pintar «7 de 24» al entrar en la pantalla.
+ * `elegidoId` repone al que estaba a la vista al volver del Cuaderno.
+ */
+export async function estadoCiclo(grupoId: string, elegidoId?: string): Promise<EstadoSorteo> {
   const { alumnos, yaSalieron, hayAsistenciaHoy } = await elegibles(grupoId, false)
   return {
-    elegido: null,
+    elegido: alumnos.find((a) => a.id === elegidoId) ?? null,
     yaSalieron: yaSalieron.length,
     total: alumnos.length,
     agotado: alumnos.length > 0 && yaSalieron.length >= alumnos.length,

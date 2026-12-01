@@ -11,7 +11,7 @@ import {
 } from './filaCuaderno'
 
 /**
- * «Ver alumno» desde el sorteo: lleva al Cuaderno del grupo correcto, sitúa y
+ * «Ir a su fila» desde el sorteo: lleva al Cuaderno del grupo correcto, sitúa y
  * resalta la fila un momento, y no hace nada más. El proyecto no tiene entorno
  * DOM de test: la decisión vive en funciones puras y el efecto de la rejilla
  * (`pages/Cuaderno.tsx`) se vigila sobre la fuente.
@@ -79,16 +79,15 @@ describe('sobre la fuente', () => {
   const RAIZ = join(__dirname, '..')
   const cuaderno = readFileSync(join(RAIZ, 'pages', 'Cuaderno.tsx'), 'utf-8')
   const bloque = cuaderno.slice(
-    cuaderno.indexOf('«Ver alumno» desde el sorteo'),
+    cuaderno.indexOf('——— «Ir a su fila» desde el sorteo'),
     cuaderno.indexOf('——— Notas de celda'),
   )
 
-  it('situar la fila no abre ninguna celda ni cambia la columna', () => {
+  it('situar la fila enfoca su celda, pero no la abre ni escribe nada', () => {
     expect(bloque.length).toBeGreaterThan(0)
-    for (const prohibido of ['onEvaluar', 'setEvaluando', 'onAbrirEditor', 'setNotaAbierta', 'focus('])
+    for (const prohibido of ['onEvaluar', 'setEvaluando', 'onAbrirEditor', 'setNotaAbierta', 'onCambiar', 'click('])
       expect(bloque, prohibido).not.toContain(prohibido)
-    // Solo el eje vertical: nada de scrollLeft ni scrollIntoView sobre la fila.
-    expect(bloque).not.toMatch(/scrollLeft|left:/)
+    expect(bloque).toContain('focus({ preventScroll: true })')
     expect(bloque).not.toMatch(/fila\.scrollIntoView/)
   })
 
@@ -98,8 +97,10 @@ describe('sobre la fuente', () => {
     expect(bloque).not.toMatch(/return resaltarDurante/)
   })
 
-  it('el sorteo pide dos toques para salir al Cuaderno (pantalla proyectable)', () => {
+  it('el sorteo solo sale al Cuaderno desde el clic de «Ir a su fila»', () => {
     const sorteo = readFileSync(join(RAIZ, 'components', 'SorteoAlumno.tsx'), 'utf-8')
-    expect(sorteo).toMatch(/if \(!confirmandoVer\) return setConfirmandoVer\(true\)/)
+    expect(sorteo.match(/irASuFila\(/g)).toHaveLength(2) // la función y su botón
+    expect(sorteo).toContain('onClick={() => irASuFila(')
+    expect(sorteo.match(/verAlumnoEnCuaderno\(/g)).toHaveLength(1)
   })
 })

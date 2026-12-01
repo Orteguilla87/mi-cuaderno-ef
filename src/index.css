@@ -325,6 +325,8 @@
      y nunca bajo las barras del sistema. */
   .rejilla-desplazable {
     overflow: auto;
+    /* Al traerla a la vista queda justo bajo la Cabecera fija. */
+    scroll-margin-top: var(--alto-cabecera, 0px);
     max-height: calc(
       100dvh - var(--alto-cabecera, 0px) - var(--alto-nav) - var(--holgura-capa) * 2 -
         env(safe-area-inset-top) - env(safe-area-inset-bottom)

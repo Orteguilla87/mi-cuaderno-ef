@@ -3,7 +3,7 @@ import { useGrupoActivo } from './grupoActivo'
 import { navegar, rutaActual, segmentos } from '../lib/router'
 
 /**
- * «Ver alumno» desde el sorteo: pedir al Cuaderno que SITÚE y RESALTE la fila
+ * «Ir a su fila» desde el sorteo: pedir al Cuaderno que SITÚE y RESALTE la fila
  * de un alumno. Solo eso: ni cambia la columna activa ni abre ninguna celda;
  * qué hacer desde ahí lo decide el maestro.
  *
@@ -83,13 +83,36 @@ export function rutaParaVerAlumno(ruta: string, grupoActivo: string | null, grup
   return `/cuaderno/${grupoId}`
 }
 
+/** El sorteo que estaba a la vista al salir hacia el Cuaderno. */
+export interface SorteoAbierto {
+  grupoId: string
+  alumnoId: string
+}
+
+/**
+ * Vive en la entrada del historial desde la que se salió: al volver «Atrás» a
+ * ella, el sorteo se reabre con el mismo alumno. Una visita nueva a
+ * Herramientas es otra entrada y no lo tiene.
+ */
+export function sorteoRecordado(): SorteoAbierto | null {
+  const s = window.history.state as { sorteo?: SorteoAbierto } | null
+  return s?.sorteo ?? null
+}
+
+export function olvidarSorteo(): void {
+  if (!sorteoRecordado()) return
+  window.history.replaceState({ ...window.history.state, sorteo: undefined }, '')
+}
+
 /**
  * Pide la fila y, si hace falta, navega. `navegar` APILA la entrada: «Atrás»
- * desde el Cuaderno devuelve a donde estaba el maestro (Herramientas, Hoy…),
- * no a una pantalla fija.
+ * desde el Cuaderno devuelve a la herramienta desde la que se salió.
  */
 export function verAlumnoEnCuaderno(grupoId: string, alumnoId: string): void {
   useFilaCuaderno.getState().pedir(alumnoId)
   const destino = rutaParaVerAlumno(rutaActual(), useGrupoActivo.getState().grupoId, grupoId)
-  if (destino) navegar(destino)
+  if (!destino) return
+  const sorteo: SorteoAbierto = { grupoId, alumnoId }
+  window.history.replaceState({ ...window.history.state, sorteo }, '')
+  navegar(destino)
 }

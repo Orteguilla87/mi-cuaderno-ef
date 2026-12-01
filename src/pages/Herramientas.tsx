@@ -8,6 +8,7 @@ import { SorteoAlumno } from '../components/SorteoAlumno'
 import { gruposVisibles } from '../db/grupos'
 import { navegar } from '../lib/router'
 import { variablesColor } from '../components/SelectorColor'
+import { olvidarSorteo, sorteoRecordado } from '../store/filaCuaderno'
 import { useMarcador } from '../store/marcador'
 
 type Id = 'equipos' | 'marcador' | 'aleatorio'
@@ -48,7 +49,9 @@ export function Herramientas() {
   // «equipos» navega a /equipos al elegir, «aleatorio» abre el sorteo aquí
   // mismo, sin salir de Herramientas. El marcador no necesita grupo: abre directo.
   const [pidiendoGrupo, setPidiendoGrupo] = useState<Id | null>(null)
-  const [sorteando, setSorteando] = useState<string | null>(null)
+  // Al volver «Atrás» desde «Ir a su fila», el sorteo sigue donde estaba.
+  const [recordado] = useState(sorteoRecordado)
+  const [sorteando, setSorteando] = useState<string | null>(recordado?.grupoId ?? null)
   // El marcador lo pinta App: sus puntos son del partido, no de esta pantalla.
   const abrirMarcador = useMarcador((s) => s.abrir)
 
@@ -97,7 +100,16 @@ export function Herramientas() {
         }}
       />
 
-      {sorteando && <SorteoAlumno grupoId={sorteando} onCerrar={() => setSorteando(null)} />}
+      {sorteando && (
+        <SorteoAlumno
+          grupoId={sorteando}
+          alumnoInicial={recordado?.grupoId === sorteando ? recordado.alumnoId : undefined}
+          onCerrar={() => {
+            olvidarSorteo()
+            setSorteando(null)
+          }}
+        />
+      )}
 
     </>
   )

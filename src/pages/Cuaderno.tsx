@@ -270,6 +270,19 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
 
   const visibles = columnas ?? []
 
+  // «Ir a su fila» sin columnas en el trimestre: no hay rejilla que atienda la
+  // petición. Se avisa en vez de no hacer nada. Se mira en la base porque la
+  // lista en pantalla puede ser aún la del grupo anterior.
+  const filaPedidaSinRejilla = useFilaCuaderno((s) => s.pendiente)
+  useEffect(() => {
+    if (!filaPedidaSinRejilla || !idEfectivo) return
+    void columnasDe(idEfectivo, trimestre).then((lista) => {
+      if (lista.length > 0 || !useFilaCuaderno.getState().pendiente) return
+      useFilaCuaderno.getState().atendida()
+      mostrarAviso(`Sin columnas en el ${trimestre}.º trimestre: no hay celda que calificar`)
+    })
+  }, [filaPedidaSinRejilla, idEfectivo, trimestre, mostrarAviso])
+
   /**
    * Rúbrica → tabla alumnado × criterio (§ Bloque 7, única vista de
    * calificación); número/texto → recorrido por alumno; el resto se edita
@@ -1070,9 +1083,9 @@ function Rejilla({
   const catalogoEtiquetas = useLiveQuery(() => leerEtiquetas(), []) ?? []
   const etiquetasVisibles = useEtiquetasVisibles((e) => e.visibles)
 
-  // ——— «Ver alumno» desde el sorteo (`store/filaCuaderno.ts`) ———
-  // Sitúa la fila y la resalta unos segundos. Solo eso: ni cambia de columna
-  // ni abre celda. Se atiende cuando la fila ya está pintada, así sirve igual
+  // ——— «Ir a su fila» desde el sorteo (`store/filaCuaderno.ts`) ———
+  // Sitúa la fila, la resalta unos segundos y deja el foco en su primera celda
+  // editable. No abre nada: califica el maestro. Se atiende cuando la fila ya está pintada, así sirve igual
   // llegando desde otra pantalla que con el Cuaderno ya abierto.
   const filaPedida = useFilaCuaderno((s) => s.pendiente)
   const filaPedidaEn = useFilaCuaderno((s) => s.pedidaEn)
@@ -1107,19 +1120,31 @@ function Rejilla({
     const fila = contenedorRef.current?.querySelector<HTMLElement>(`tr[data-alumno="${filaPedida}"]`)
     const cont = contenedorRef.current
     if (fila && cont) {
-      // Solo el eje vertical: la columna que el maestro tenía a la vista se
-      // queda donde estaba. `scrollIntoView` movería también el horizontal.
+      // Se mueve el eje vertical; el horizontal solo si la celda que recibe el
+      // foco quedara fuera. `scrollIntoView` movería siempre los dos.
       const cabecera = cont.querySelector('thead')?.getBoundingClientRect().height ?? 0
       const f = fila.getBoundingClientRect()
       const c = cont.getBoundingClientRect()
       const fuera = f.top < c.top + cabecera || f.bottom > c.bottom
       if (fuera) {
         const hueco = c.height - cabecera - f.height
-        cont.scrollTo({ top: cont.scrollTop + (f.top - c.top) - cabecera - hueco / 2, behavior: 'smooth' })
+        // De golpe: un desplazamiento suave se interrumpe con el de la página.
+        cont.scrollTo({ top: cont.scrollTop + (f.top - c.top) - cabecera - hueco / 2 })
       }
-      // Fuera de pantalla el contenedor también puede estar por debajo de la
-      // página (escritorio con poca altura): que se vea entero.
-      cont.scrollIntoView({ block: 'nearest' })
+      // La página también: la rejilla cabe entera entre la Cabecera y la barra
+      // inferior solo cuando su borde de arriba toca la Cabecera. Con menos,
+      // las últimas filas quedan debajo de la barra.
+      cont.scrollIntoView({ block: 'start' })
+      // Las columnas de cálculo no tienen botón: no son editables.
+      const celda = fila.querySelector<HTMLElement>('td[data-celda] button')
+      if (celda) {
+        celda.focus({ preventScroll: true })
+        const fija = fila.querySelector('th')?.getBoundingClientRect().width ?? 0
+        const x = celda.getBoundingClientRect()
+        const izquierda = cont.getBoundingClientRect().left + fija
+        if (x.left < izquierda || x.right > cont.getBoundingClientRect().right)
+          cont.scrollLeft += x.left - izquierda
+      }
     }
     apagarResaltado.current?.()
     apagarResaltado.current = resaltarDurante(filaPedida, setResaltada)
@@ -1216,7 +1241,10 @@ function Rejilla({
               // por la fila o al enfocarla (index.css).
               className={
                 'fila-obs transition-colors duration-1000 ' +
-                (resaltada === a.id ? 'bg-primario/15' : fila % 2 ? 'bg-agua-claro/30 dark:bg-noche-elevada/30' : '')
+                (resaltada === a.id
+                  ? // El foco puesto por código no activa `focus-visible` tras un clic.
+                    'bg-primario/15 [&_td_button:focus]:ring-4 [&_td_button:focus]:ring-inset [&_td_button:focus]:ring-primario/60'
+                  : fila % 2 ? 'bg-agua-claro/30 dark:bg-noche-elevada/30' : '')
               }
             >
               <th
@@ -1245,7 +1273,10 @@ function Rejilla({
                   {etiquetasVisibles && <NivelMotrizDelAlumno alumno={a} />}
                   {etiquetasVisibles && <PuntoEtiquetas alumno={a} catalogo={catalogoEtiquetas} />}
                   <button
-                    className="min-h-11 min-w-0 flex-1 truncate text-left underline-offset-2 active:underline"
+                    className={
+                      'min-h-11 min-w-0 flex-1 truncate text-left underline-offset-2 active:underline' +
+                      (resaltada === a.id ? ' font-extrabold' : '')
+                    }
                     onClick={() => navegar(`/alumnos/${a.id}`)}
                     aria-label={`Abrir ficha de ${formatearNombre(a, config.formatoNombre)}`}
                   >
