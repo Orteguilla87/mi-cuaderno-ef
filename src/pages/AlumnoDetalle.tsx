@@ -16,6 +16,7 @@ import { desvincular, escribirCompartido, fichasDe, otrasFichasDe } from '../db/
 import { Cabecera } from '../components/Cabecera'
 import { Campo, CampoArea } from '../components/Campo'
 import { HojaConfirmar } from '../components/HojaConfirmar'
+import { CampoNumeroLista } from '../components/NumeroLista'
 import { ListaObservacionesEnLinea } from '../components/ObservacionEnLinea'
 import { TituloSeccion } from '../components/TituloSeccion'
 import { resumirAsistencia } from '../db/asistencia'
@@ -115,6 +116,7 @@ export function AlumnoDetalle({ alumnoId }: { alumnoId: string }) {
             <span className="flex items-center gap-2">
               <BadgeEtapa etapa={grupo.etapa} nivel={grupo.nivel} />
               <span>{grupo.nombre}</span>
+              <span className="cifra">· Nº {alumno.numeroLista ?? '—'}</span>
             </span>
           )
         }
@@ -813,6 +815,7 @@ function FormularioAlumno({ alumnoId }: { alumnoId: string }) {
 
   return (
     <div className="tarjeta space-y-4">
+      <CampoNumeroLista alumno={alumno} id="f-numero-lista" />
       <div>
         <label className="etiqueta" htmlFor="f-nombre">
           Nombre

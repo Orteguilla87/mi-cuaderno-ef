@@ -85,6 +85,8 @@ import { etiquetasPuestasDe, etiquetas as leerEtiquetas } from '../db/etiquetasA
 import { useEtiquetasVisibles } from '../store/etiquetasVisibles'
 import { decidirPeticion, resaltarDurante, useFilaCuaderno } from '../store/filaCuaderno'
 import { useUI } from '../store/ui'
+import { ordenarPorLista } from '../lib/numeroLista'
+import { DISPOSICION } from '../lib/disposicion'
 import { etiquetaNivelMotriz } from '../lib/nivelMotriz'
 
 /**
@@ -174,9 +176,7 @@ export function Cuaderno({ grupoId: grupoIdInicial }: { grupoId?: string } = {})
   const alumnos = useLiveQuery(async () => {
     if (!idEfectivo) return []
     const lista = await db.alumnos.where('grupoId').equals(idEfectivo).toArray()
-    return lista
-      .filter((a) => a.activo)
-      .sort((a, b) => `${a.apellidos} ${a.nombre}`.localeCompare(`${b.apellidos} ${b.nombre}`, 'es'))
+    return ordenarPorLista(lista.filter((a) => a.activo))
   }, [idEfectivo])
 
   const columnas = useLiveQuery(
@@ -1095,9 +1095,10 @@ function Rejilla({
   const esEscritorio = useEsEscritorio()
   // En escritorio el nombre no baja de 180 px: hay sitio, y truncarlo obliga
   // a abrir la ficha para saber de quién es la fila.
+  // Más lo que ocupa «Nº», propio de cada viewport: el nombre conserva su sitio.
   const anchoColumnaAlumno = esEscritorio
-    ? Math.max(180, ANCHO_COLUMNA_ALUMNO_PX[config.anchoColumnaAlumno])
-    : ANCHO_COLUMNA_ALUMNO_PX[config.anchoColumnaAlumno]
+    ? Math.max(180, ANCHO_COLUMNA_ALUMNO_PX[config.anchoColumnaAlumno]) + DISPOSICION.cuadernoNumero.escritorioPx
+    : ANCHO_COLUMNA_ALUMNO_PX[config.anchoColumnaAlumno] + DISPOSICION.cuadernoNumero.movilPx
   // El catálogo se lee aquí, no en la celda: son 25 filas y una consulta por
   // fila sobraría entera.
   const catalogoEtiquetas = useLiveQuery(() => leerEtiquetas(), []) ?? []
@@ -1211,11 +1212,19 @@ function Rejilla({
           <tr>
             <th
               // Esquina: fija en los dos ejes y por encima de títulos y nombres.
-              className="sticky left-0 top-0 z-[3] border-b-2 border-r border-borde bg-agua-claro px-3 py-2 text-left text-xs font-bold text-primario-oscuro dark:border-noche-borde dark:bg-noche-elevada dark:text-agua"
+              className="sticky left-0 top-0 z-[3] border-b-2 border-r border-borde bg-agua-claro px-2 py-2 text-left text-xs font-bold text-primario-oscuro dark:border-noche-borde dark:bg-noche-elevada dark:text-agua"
               style={{ minWidth: anchoColumnaAlumno, width: anchoColumnaAlumno }}
               scope="col"
             >
-              Alumno
+              <span className="flex items-center gap-1">
+                <span
+                  className={`cifra shrink-0 text-center ${DISPOSICION.cuadernoNumero.movil} ${DISPOSICION.cuadernoNumero.escritorio}`}
+                  aria-label="Número de lista"
+                >
+                  Nº
+                </span>
+                Alumno
+              </span>
             </th>
             {visibles.map((columna) => (
               <CabeceraColumna
@@ -1290,6 +1299,11 @@ function Rejilla({
                 }}
               >
                 <div className="flex items-center gap-1">
+                  <span
+                    className={`cifra shrink-0 text-center text-xs font-bold texto-suave ${DISPOSICION.cuadernoNumero.movil} ${DISPOSICION.cuadernoNumero.escritorio}`}
+                  >
+                    {a.numeroLista ?? ''}
+                  </span>
                   {etiquetasVisibles && <NivelMotrizDelAlumno alumno={a} />}
                   {etiquetasVisibles && <PuntoEtiquetas alumno={a} catalogo={catalogoEtiquetas} />}
                   <button

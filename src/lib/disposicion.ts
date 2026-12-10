@@ -80,4 +80,20 @@ export const DISPOSICION = {
     tabla: 'lg:w-full',
     criterio: 'lg:min-w-[204px]',
   },
+
+  /**
+   * Cuaderno · «Nº» de lista, delante del nombre dentro de la columna
+   * congelada. La columna se ensancha EXACTAMENTE lo que ocupa (`*Px` = ancho
+   * + el `gap-1` de 4 px): sin eso, Nº + nivel + botones +/− no caben en los
+   * 120 px de móvil, la celda desborda y la primera nota queda bajo la columna
+   * fija. La rejilla tiene scroll propio: la página no se ensancha.
+   * - movil: 20 px, cabe «25» en cifras tabulares de 12 px.
+   * - escritorio: 32 px, con aire.
+   */
+  cuadernoNumero: {
+    movil: 'w-5',
+    movilPx: 24,
+    escritorio: 'lg:w-8',
+    escritorioPx: 36,
+  },
 } as const

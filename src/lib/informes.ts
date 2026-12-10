@@ -45,6 +45,11 @@ function nombreAlumno(a: Alumno): string {
   return a.apellidos ? `${a.apellidos}, ${a.nombre}` : a.nombre
 }
 
+/** Columna «Nº»: el número de lista, o vacío si no tiene (nunca 0). */
+function numeroAlumno(a: Alumno): number | string {
+  return a.numeroLista ?? ''
+}
+
 // ——— Acta de grupo (PDF) ———
 
 export async function generarActaGrupo(grupo: Grupo, alumnos: Alumno[]): Promise<void> {
@@ -59,6 +64,7 @@ export async function generarActaGrupo(grupo: Grupo, alumnos: Alumno[]): Promise
     const asis = await db.asistencias.where('alumnoId').equals(a.id).toArray()
     const r = resumirAsistencia(asis)
     filas.push([
+      numeroAlumno(a),
       nombreAlumno(a),
       r.total === 0 ? '—' : `${r.pctAsistencia}%`,
       r.faltas,
@@ -70,7 +76,7 @@ export async function generarActaGrupo(grupo: Grupo, alumnos: Alumno[]): Promise
 
   autoTable(doc, {
     startY: 28,
-    head: [['Alumno', '% asistencia', 'Faltas', 'Retrasos', 'Justif.', 'Sin chándal']],
+    head: [['Nº', 'Alumno', '% asistencia', 'Faltas', 'Retrasos', 'Justif.', 'Sin chándal']],
     body: filas,
     headStyles: { fillColor: [0, 106, 128] },
     styles: { fontSize: 9 },
@@ -90,7 +96,11 @@ export async function generarInformeIndividual(
   doc.setFontSize(14)
   doc.text(`Informe individual — ${nombreAlumno(alumno)}`, 14, 16)
   doc.setFontSize(10)
-  doc.text(`${grupo.nombre} · ${trimestre}.º trimestre`, 14, 22)
+  doc.text(
+    `${grupo.nombre}${alumno.numeroLista !== undefined ? ` · Nº ${alumno.numeroLista}` : ''} · ${trimestre}.º trimestre`,
+    14,
+    22,
+  )
 
   let y = 30
 
@@ -196,7 +206,7 @@ export async function exportarNotasXLSX(
   // Array de arrays (no objeto por título): dos columnas pueden compartir
   // título, y una clave de objeto numérica se reordenaría sola en el JSON,
   // rompiendo la correspondencia con el orden real de la rejilla.
-  const cabecera = ['Alumno', ...columnas.map((c) => c.titulo)]
+  const cabecera = ['Nº', 'Alumno', ...columnas.map((c) => c.titulo)]
   const filas = alumnos.map((a) => {
     const memo = new Map<string, ResultadoCalculo>()
     const valoresFila = columnas.map((c) => {
@@ -212,7 +222,7 @@ export async function exportarNotasXLSX(
           : valorNormalizado(c, mapa.get(`${c.id}|${a.id}`), c.rubricaId ? rubricas.get(c.rubricaId) : undefined)
       return n == null ? '' : Number(n.toFixed(1))
     })
-    return [nombreAlumno(a), ...valoresFila]
+    return [numeroAlumno(a), nombreAlumno(a), ...valoresFila]
   })
 
   const hoja = XLSX.utils.aoa_to_sheet([cabecera, ...filas])
@@ -229,6 +239,7 @@ export async function exportarAsistenciaCSV(grupo: Grupo, alumnos: Alumno[]): Pr
     const asis: Asistencia[] = await db.asistencias.where('alumnoId').equals(a.id).toArray()
     for (const r of asis.sort((x, y) => x.fecha.localeCompare(y.fecha))) {
       filas.push({
+        'Nº': numeroAlumno(a),
         Alumno: nombreAlumno(a),
         Fecha: r.fecha,
         Estado: r.estado,

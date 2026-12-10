@@ -109,6 +109,12 @@ export interface Alumno {
   apellidos: string
   alias: string
   /**
+   * Número de lista DENTRO DE ESTE GRUPO (Bloque N, `lib/numeroLista.ts`). Es
+   * del área, no de la persona: no se propaga a las fichas hermanas. Ausencia
+   * real = sin campo, nunca 0. Sin índice: se ordena en memoria.
+   */
+  numeroLista?: number
+  /**
    * Cómo lo nombra el maestro AL DICTAR, si no es su nombre ni su `alias`
    * visible: «Peque», «Txus». Solo lo lee el
    * emparejador del agente de voz (`lib/emparejarAlumno.ts`). Se edita en la

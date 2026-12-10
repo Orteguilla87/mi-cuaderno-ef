@@ -2,6 +2,7 @@ import Dexie, { type EntityTable, type Table } from 'dexie'
 import { CALENDARIO_CAM_2026_27 } from '../lib/calendarioEscolar'
 import { DURACION_SESION_MIN, sumarMinutos } from '../lib/horas'
 import { crearFilasDeColumnas, migrarColumnas, migrarUnidades } from '../lib/migracion15'
+import { numerosFaltantesPorGrupo } from '../lib/numeroLista'
 import { normalizarColor } from '../lib/paleta'
 import type {
   CarpetaUnidades,
@@ -613,6 +614,26 @@ class CuadernoDB extends Dexie {
     this.version(28).stores({
       contenidoSinClase: 'id, grupoId',
     })
+
+    /**
+     * v29 — `Alumno.numeroLista`: número de lista dentro del grupo.
+     *
+     * Sin índice nuevo (se ordena en memoria), pero con `upgrade()`: backfill
+     * por apellidos y nombre, grupo a grupo, SOLO para quien no tiene número
+     * (`numerosFaltantesPorGrupo`). Aditiva e idempotente: una segunda pasada
+     * no cambia nada. Espejo en `backup.ts` para copias anteriores.
+     */
+    this.version(29)
+      .stores({})
+      .upgrade(async (tx) => {
+        const tabla = tx.table('alumnos')
+        const nuevos = numerosFaltantesPorGrupo(await tabla.toArray())
+        if (nuevos.size === 0) return
+        await tabla.toCollection().modify((a) => {
+          const n = nuevos.get(a.id as string)
+          if (n !== undefined) a.numeroLista = n
+        })
+      })
   }
 }
 
@@ -633,7 +654,7 @@ function diaDeLaSemana(iso: string): number {
  * con el último `version()` de arriba: al añadir uno nuevo, súbela y añade su
  * migración en `src/db/backup.ts` si el cambio afecta a los datos.
  */
-export const ESQUEMA_ACTUAL = 28
+export const ESQUEMA_ACTUAL = 29
 
 export const db = new CuadernoDB()
 

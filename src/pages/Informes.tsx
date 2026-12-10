@@ -18,6 +18,7 @@ import {
 import { navegar } from '../lib/router'
 import { useUI } from '../store/ui'
 import { ChipsGrupo } from '../components/ChipsGrupo'
+import { ordenarPorLista } from '../lib/numeroLista'
 
 export function Informes() {
   const mostrarAviso = useUI((s) => s.mostrarAviso)
@@ -34,9 +35,7 @@ export function Informes() {
   const alumnos = useLiveQuery(async () => {
     if (!grupo) return []
     const lista = await db.alumnos.where('grupoId').equals(grupo.id).toArray()
-    return lista
-      .filter((a) => a.activo)
-      .sort((a, b) => `${a.apellidos} ${a.nombre}`.localeCompare(`${b.apellidos} ${b.nombre}`, 'es'))
+    return ordenarPorLista(lista.filter((a) => a.activo))
   }, [grupo?.id])
 
   const alumno = alumnos?.find((a) => a.id === alumnoId) ?? alumnos?.[0]

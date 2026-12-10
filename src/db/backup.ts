@@ -12,6 +12,7 @@ import { guardarConfig } from './config'
 import type { Config } from './types'
 import { DURACION_SESION_MIN, sumarMinutos } from '../lib/horas'
 import { crearFilasDeColumnas, migrarColumnas, migrarUnidades } from '../lib/migracion15'
+import { numerosFaltantesPorGrupo } from '../lib/numeroLista'
 import { normalizarColor } from '../lib/paleta'
 import {
   abrir,
@@ -200,6 +201,20 @@ export const MIGRACIONES: Migracion[] = [
         const dia = diaDeLaSemanaISO(s.fecha as string)
         const primera = horarios.get(s.grupoId as string)?.[dia]?.[0]
         if (primera) s.franjaInicio = primera
+      }
+    },
+  },
+  {
+    // Espejo de db.ts v29: número de lista por apellidos para quien no lo
+    // tenga. Sin él, restaurar o bajar por sincronización una copia anterior
+    // dejaría a todo el alumnado sin número.
+    hasta: 29,
+    aplicar: (t) => {
+      const alumnos = filas(t, 'alumnos') as unknown as Parameters<typeof numerosFaltantesPorGrupo>[0]
+      const nuevos = numerosFaltantesPorGrupo(alumnos)
+      for (const a of alumnos) {
+        const n = nuevos.get(a.id)
+        if (n !== undefined) a.numeroLista = n
       }
     },
   },

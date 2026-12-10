@@ -45,6 +45,7 @@ import { rutaEnOtroGrupo } from '../lib/rutaGrupo'
 import { useEtiquetasVisibles } from '../store/etiquetasVisibles'
 import { useFechaActiva } from '../store/fechaActiva'
 import { useUI } from '../store/ui'
+import { ordenarPorLista } from '../lib/numeroLista'
 
 /** Aspecto de cada estado. Solo tokens: nada de hex sueltos (§3.1). */
 const ESTADOS: Record<
@@ -123,9 +124,7 @@ export function PaseLista({
   const grupos = useLiveQuery(() => gruposVisibles(), []) ?? []
   const alumnos = useLiveQuery(async () => {
     const lista = await db.alumnos.where('grupoId').equals(grupoId).toArray()
-    return lista
-      .filter((a) => a.activo)
-      .sort((a, b) => `${a.apellidos} ${a.nombre}`.localeCompare(`${b.apellidos} ${b.nombre}`, 'es'))
+    return ordenarPorLista(lista.filter((a) => a.activo))
   }, [grupoId])
 
   /**
@@ -538,6 +537,9 @@ function TarjetaAlumno({
           aria-label={`${alumno.alias || alumno.nombre}: ${aspecto?.etiqueta ?? 'sin registrar'}${sufijoEtiquetas}`}
         >
           <span className="block truncate text-base font-bold leading-tight">
+            {alumno.numeroLista !== undefined && (
+              <span className="cifra mr-1.5 font-semibold texto-suave">{alumno.numeroLista}</span>
+            )}
             {alumno.alias || alumno.nombre}
           </span>
           <span className="mt-1 flex items-center gap-1 text-xs font-semibold texto-suave">

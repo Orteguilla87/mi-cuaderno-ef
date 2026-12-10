@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Eye,
   EyeOff,
+  ListOrdered,
   MessageSquareText,
   Minus,
   Plus,
@@ -21,6 +22,13 @@ import { HojaConfirmar } from '../components/HojaConfirmar'
 import { HojaObservacion } from '../components/HojaObservacion'
 import { variablesColor } from '../components/SelectorColor'
 import { db, nuevoId } from '../db/db'
+import { darDeAltaNumerados } from '../db/numeroLista'
+import {
+  AvisoNumeracion,
+  BotonDeshacerRenumeracion,
+  HojaNumeroLista,
+  HojaRenumerar,
+} from '../components/NumeroLista'
 import { etiquetasPuestasDe, etiquetas as leerEtiquetas } from '../db/etiquetasAlumno'
 import { gruposVisibles } from '../db/grupos'
 import { contadoresPorAlumno } from '../db/observaciones'
@@ -36,6 +44,7 @@ import type {
   SignoObservacion,
 } from '../db/types'
 import { aliasPorDefecto, parsearAlumnos } from '../lib/importAlumnos'
+import { ordenarPorLista } from '../lib/numeroLista'
 import { iconoDe } from '../lib/iconosEtiqueta'
 import { rutaEnOtroGrupo } from '../lib/rutaGrupo'
 import { navegar, reemplazarRuta, useRuta } from '../lib/router'
@@ -45,7 +54,11 @@ import { EditorHorario } from './Grupos'
 
 export function GrupoDetalle({ grupoId }: { grupoId: string }) {
   const mostrarAviso = useUI((s) => s.mostrarAviso)
-  const [hoja, setHoja] = useState<'ninguna' | 'importar' | 'alumno' | 'grupo'>('ninguna')
+  const [hoja, setHoja] = useState<'ninguna' | 'importar' | 'alumno' | 'grupo' | 'renumerar'>(
+    'ninguna',
+  )
+  const [numerando, setNumerando] = useState<Alumno | null>(null)
+  const [versionRenumeracion, setVersionRenumeracion] = useState(0)
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false)
   const [observando, setObservando] = useState<{
     alumno: Alumno
@@ -60,6 +73,7 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
   useEffect(() => {
     setHoja('ninguna')
     setObservando(null)
+    setNumerando(null)
     setConfirmandoBorrado(false)
   }, [grupoId])
 
@@ -70,9 +84,7 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
   const contadores = useLiveQuery(() => contadoresPorAlumno(grupoId), [grupoId])
   const alumnos = useLiveQuery(async () => {
     const lista = await db.alumnos.where('grupoId').equals(grupoId).toArray()
-    return lista
-      .filter((a) => a.activo)
-      .sort((a, b) => `${a.apellidos} ${a.nombre}`.localeCompare(`${b.apellidos} ${b.nombre}`, 'es'))
+    return ordenarPorLista(lista.filter((a) => a.activo))
   }, [grupoId])
 
   if (grupo === undefined) return null
@@ -241,6 +253,8 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
           />
         )}
 
+        {alumnos && alumnos.length > 0 && <AvisoNumeracion alumnos={alumnos} />}
+
         <ul className="space-y-2">
           {alumnos?.map((a) => {
             const c = contadores?.get(a.id)
@@ -249,6 +263,14 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
                 <div className="tarjeta flex items-center gap-2 py-2">
                   {/* Fuera del botón de la ficha: un botón dentro de otro no es
                       HTML válido, y el punto tiene su propio toque. */}
+                  <button
+                    type="button"
+                    onClick={() => setNumerando(a)}
+                    className="cifra flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-base font-bold text-primario hover:bg-agua-claro dark:text-agua dark:hover:bg-noche-elevada"
+                    aria-label={`Número de lista de ${a.alias || a.nombre}: ${a.numeroLista ?? 'sin número'}. Cambiar`}
+                  >
+                    {a.numeroLista ?? '—'}
+                  </button>
                   {etiquetasVisibles && <PuntoEtiquetas alumno={a} catalogo={catalogoEtiquetas} />}
                   <button
                     onClick={() => navegar(`/alumnos/${a.id}`)}
@@ -292,6 +314,14 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
             )
           })}
         </ul>
+
+        {(alumnos?.length ?? 0) > 1 && (
+          <button className="btn-suave w-full" onClick={() => setHoja('renumerar')}>
+            <ListOrdered size={18} aria-hidden />
+            Renumerar por apellidos
+          </button>
+        )}
+        <BotonDeshacerRenumeracion grupoId={grupoId} version={versionRenumeracion} />
 
         {(alumnos?.length ?? 0) > 0 && (
           <button
@@ -338,6 +368,13 @@ export function GrupoDetalle({ grupoId }: { grupoId: string }) {
         abierta={hoja === 'alumno'}
         grupoId={grupoId}
         onCerrar={() => setHoja('ninguna')}
+      />
+      <HojaNumeroLista alumno={numerando} onCerrar={() => setNumerando(null)} />
+      <HojaRenumerar
+        abierta={hoja === 'renumerar'}
+        grupoId={grupoId}
+        onCerrar={() => setHoja('ninguna')}
+        onHecho={() => setVersionRenumeracion((v) => v + 1)}
       />
       <HojaEditarGrupo
         abierta={hoja === 'grupo'}
@@ -433,7 +470,7 @@ function HojaImportar({
       alias: aliasPorDefecto(a),
       activo: true,
     }))
-    await db.alumnos.bulkAdd(nuevos)
+    await darDeAltaNumerados(grupoId, nuevos)
     setTexto('')
     onCerrar()
     mostrarAviso(`${nuevos.length} alumnos importados`, async () => {
@@ -512,7 +549,7 @@ function HojaNuevoAlumno({
       alias: aliasPorDefecto({ nombre: nombre.trim(), apellidos: apellidos.trim() }),
       activo: true,
     }
-    await db.alumnos.add(alumno)
+    await darDeAltaNumerados(grupoId, [alumno])
     setNombre('')
     setApellidos('')
     onCerrar()

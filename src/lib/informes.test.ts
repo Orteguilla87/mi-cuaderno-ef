@@ -25,7 +25,7 @@ const grupo: Grupo = {
 }
 
 const alumnos: Alumno[] = [
-  { id: 'a1', grupoId: 'g1', nombre: 'Ana', apellidos: 'García', alias: '', activo: true },
+  { id: 'a1', grupoId: 'g1', nombre: 'Ana', apellidos: 'García', alias: '', activo: true, numeroLista: 3 },
 ]
 
 /** El mismo alumno, con todo lo sensible puesto: etiquetas, apoyos y notas. */
@@ -83,10 +83,10 @@ describe('exportarNotasXLSX', () => {
       if (existsSync(ruta)) unlinkSync(ruta)
     }
 
-    // Mismo orden que la rejilla: Alumno, Salto, Nota, Nota, Media UD1.
-    expect(filas[0]).toEqual(['Alumno', 'Salto', 'Nota', 'Nota', 'Media UD1'])
+    // Mismo orden que la rejilla: Nº, Alumno, Salto, Nota, Nota, Media UD1.
+    expect(filas[0]).toEqual(['Nº', 'Alumno', 'Salto', 'Nota', 'Nota', 'Media UD1'])
     // Salto=8 (0-10 ya), Nota numero=6, Nota caritas 2/2*10=10, Media=(8+6)/2=7.
-    expect(filas[1]).toEqual(['García, Ana', 8, 6, 10, 7])
+    expect(filas[1]).toEqual([3, 'García, Ana', 8, 6, 10, 7])
   })
 })
 
