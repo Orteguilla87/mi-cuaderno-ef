@@ -5,6 +5,7 @@ import { crearFilasDeColumnas, migrarColumnas, migrarUnidades } from '../lib/mig
 import { numerosFaltantesPorGrupo } from '../lib/numeroLista'
 import { normalizarColor } from '../lib/paleta'
 import type {
+  CarpetaRubrica,
   CarpetaUnidades,
   ContenidoSinClase,
   AccionAgente,
@@ -60,6 +61,7 @@ class CuadernoDB extends Dexie {
    */
   unidades!: Table<UnidadDidactica, string>
   carpetas!: EntityTable<CarpetaUnidades, 'id'>
+  carpetasRubrica!: EntityTable<CarpetaRubrica, 'id'>
   contenidoSinClase!: EntityTable<ContenidoSinClase, 'id'>
   instrumentos!: EntityTable<InstrumentoEval, 'id'>
   calificaciones!: EntityTable<Calificacion, 'id'>
@@ -634,6 +636,21 @@ class CuadernoDB extends Dexie {
           if (n !== undefined) a.numeroLista = n
         })
       })
+
+    /**
+     * v30 — `carpetasRubrica`: carpetas del banco de rúbricas, y
+     * `Rubrica.carpetaId?` / `Rubrica.ciclo?` (sin índice: se filtran en
+     * memoria, son decenas).
+     *
+     * ADITIVA, sin `upgrade()`: tabla nueva y vacía, y los campos nuevos
+     * nacen ausentes —toda rúbrica queda «Sin carpeta» y, si no tiene
+     * criterios vinculados, «Sin ciclo»—. Idempotente por construcción.
+     * `volcarTablas()`/`restaurarBackup()` recorren `db.tables`, así que la
+     * tabla entra sola en la copia cifrada y en la sincronización.
+     */
+    this.version(30).stores({
+      carpetasRubrica: 'id, orden',
+    })
   }
 }
 
@@ -654,7 +671,7 @@ function diaDeLaSemana(iso: string): number {
  * con el último `version()` de arriba: al añadir uno nuevo, súbela y añade su
  * migración en `src/db/backup.ts` si el cambio afecta a los datos.
  */
-export const ESQUEMA_ACTUAL = 29
+export const ESQUEMA_ACTUAL = 30
 
 export const db = new CuadernoDB()
 

@@ -784,6 +784,23 @@ export interface Rubrica {
   etapa?: Etapa
   niveles: NivelRubrica[]
   criterios: CriterioRubrica[]
+  /**
+   * Ciclo de Primaria fijado A MANO. Solo cuenta si la rúbrica no tiene
+   * criterios del decreto vinculados en ninguna columna: entonces el ciclo se
+   * deriva de sus ids (`lib/cicloRubrica.ts`) y este campo se ignora.
+   * Ausente = «Sin ciclo». Nunca 0.
+   */
+  ciclo?: 1 | 2 | 3
+  /** Carpeta del banco (`CarpetaRubrica`). Ausente = «Sin carpeta». */
+  carpetaId?: Id
+}
+
+/** Carpeta del banco de rúbricas. Un solo nivel; pura organización. */
+export interface CarpetaRubrica {
+  id: Id
+  nombre: string
+  /** Posición en el banco. Sin ella, va detrás de las que la tienen. */
+  orden?: number
 }
 
 /**

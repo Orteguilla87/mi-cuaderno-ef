@@ -70,6 +70,33 @@ describe('exportarBackup / restaurarBackup — ida y vuelta contra Dexie real', 
     await restaurarBackup(fichero, CLAVE)
     expect(await db.contenidoSinClase.get('sc1')).toEqual(aparcado)
   })
+
+  it('carpetas de rúbricas y ciclo manual (v30) viajan en la copia', async () => {
+    const carpeta = { id: 'k1', nombre: 'Atletismo', orden: 0 }
+    const conTodo = { id: 'r1', titulo: 'Salto', niveles: [], criterios: [], ciclo: 2 as const, carpetaId: 'k1' }
+    const sinNada = { id: 'r2', titulo: 'Bote', niveles: [], criterios: [] }
+    await db.carpetasRubrica.add(carpeta)
+    await db.rubricas.bulkAdd([conTodo, sinNada])
+    const { fichero, cabecera } = await exportarBackup(CLAVE)
+    expect(cabecera.registros.carpetasRubrica).toBe(1)
+    await vaciarBase()
+    await restaurarBackup(fichero, CLAVE)
+    expect(await db.carpetasRubrica.get('k1')).toEqual(carpeta)
+    expect(await db.rubricas.get('r1')).toEqual(conTodo)
+    // Ausencia real tras el viaje: ni 0 ni "".
+    expect(await db.rubricas.get('r2')).toEqual(sinNada)
+  })
+
+  it('una copia v29 (sin carpetas de rúbricas) entra y deja todo «Sin carpeta»', async () => {
+    const { fichero } = await empaquetar(
+      { rubricas: [{ id: 'r1', titulo: 'Vieja', niveles: [], criterios: [] }] },
+      CLAVE,
+      { esquema: 29, ...RAPIDO },
+    )
+    await restaurarBackup(fichero, CLAVE)
+    expect(await db.carpetasRubrica.count()).toBe(0)
+    expect(await db.rubricas.get('r1')).toEqual({ id: 'r1', titulo: 'Vieja', niveles: [], criterios: [] })
+  })
 })
 
 describe('opción `conservar` — lo que no debe viajar entre dispositivos', () => {

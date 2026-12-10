@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, ChevronLeft, ChevronRight, Copy, Plus, Trash2, Users, X } from 'lucide-react'
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Copy, Plus, Trash2, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Campo } from './Campo'
 import { cicloDeCurso, criteriosDeGrupo } from '../db/criterios'
@@ -41,6 +41,9 @@ import { Hoja } from './Hoja'
 import { HojaConfirmar } from './HojaConfirmar'
 import { HojaEditarRubrica } from '../pages/Rubricas'
 import { ETAPA_UNICA } from '../lib/etapas'
+import { cursosDeCiclo, gruposSelectorRubricas, textoCicloRubrica } from '../lib/cicloRubrica'
+import { useCiclosRubricas } from '../lib/useCiclosRubricas'
+import { listarCarpetasRubrica } from '../db/carpetasRubrica'
 
 /**
  * Alta y configuración de una columna. `estado` es la columna a editar, la
@@ -82,6 +85,8 @@ export function HojaColumna({
 
   const unidades = useLiveQuery(() => db.unidades.toArray(), [])
   const rubricas = useLiveQuery(() => db.rubricas.toArray(), [])
+  const carpetasRubrica = useLiveQuery(() => listarCarpetasRubrica(), []) ?? []
+  const ciclosRubricas = useCiclosRubricas()
   // Columnas del mismo grupo y trimestre, candidatas a entrar en un cálculo
   // (todas menos ella misma y menos otras de cálculo que la referencien).
   const hermanas = useLiveQuery(
@@ -133,6 +138,18 @@ export function HojaColumna({
   )
 
   if (!estado || !grupo) return null
+
+  // Desplegable de rúbricas: agrupado por ciclo, el del grupo primero. No se
+  // oculta ningún ciclo; los ajenos van marcados. No hay campo «área» ni en
+  // la rúbrica ni en el grupo, así que no se filtra por área.
+  const cicloGrupoRubricas = grupo.etapa === 'primaria' ? cicloDeCurso(grupo.nivel) : undefined
+  const gruposRubricas = gruposSelectorRubricas(
+    rubricas ?? [],
+    ciclosRubricas ?? new Map(),
+    carpetasRubrica,
+    cicloGrupoRubricas,
+  )
+  const cicloElegida = rubricaId ? ciclosRubricas?.get(rubricaId) : undefined
 
   const esCalificable = TIPOS_CALIFICABLES.includes(tipo)
   // Solo las unidades del curso del grupo: ofrecer las de 5º al configurar una
@@ -360,12 +377,34 @@ export function HojaColumna({
                 onChange={(e) => setRubricaId(e.target.value)}
               >
                 <option value="">Elige una rúbrica</option>
-                {rubricas?.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.titulo} ({r.criterios.length} criterios)
-                  </option>
+                {gruposRubricas.map((g) => (
+                  <optgroup key={g.clave} label={g.etiqueta}>
+                    {g.opciones.map(({ rubrica: r, carpeta }) => (
+                      <option key={r.id} value={r.id}>
+                        {carpeta ? `${carpeta} · ` : ''}
+                        {r.titulo} ({r.criterios.length} criterios)
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
+              {cicloElegida?.incoherente && (
+                <p className="aviso-fuerte mt-2 flex gap-2" role="status">
+                  <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden />
+                  <span>
+                    Esta rúbrica está vinculada a criterios de varios ciclos (
+                    {textoCicloRubrica(cicloElegida)}). Revisa sus columnas.
+                  </span>
+                </p>
+              )}
+              {cicloElegida?.ciclo !== undefined &&
+                cicloGrupoRubricas !== undefined &&
+                cicloElegida.ciclo !== cicloGrupoRubricas && (
+                  <p className="aviso mt-2" role="status">
+                    Es de otro ciclo ({textoCicloRubrica(cicloElegida)}); este grupo es de{' '}
+                    {cursosDeCiclo(cicloGrupoRubricas)}.
+                  </p>
+                )}
 
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <button className="btn-suave" onClick={() => void nuevaRubrica()}>

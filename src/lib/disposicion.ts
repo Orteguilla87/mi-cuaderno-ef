@@ -42,6 +42,19 @@ export const DISPOSICION = {
     escritorioColumna: 'lg:w-[33rem]',
   },
 
+  /**
+   * Rúbricas (banco).
+   * - cuerpo: en móvil todo apilado; en escritorio filtros en una columna
+   *   fija a la izquierda y el listado a la derecha.
+   * - filtros: pegados arriba en escritorio para no perderlos al bajar.
+   * - rejilla: una tarjeta por fila en móvil, dos en escritorio ancho.
+   */
+  rubricas: {
+    cuerpo: 'grid grid-cols-1 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start',
+    filtros: 'space-y-3 lg:sticky lg:top-4',
+    rejilla: 'grid grid-cols-1 gap-2 xl:grid-cols-2',
+  },
+
   /** Grupos: tarjetas de grupo. */
   grupos: { rejilla: 'grid grid-cols-1 gap-3 apaisado:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3' },
 
