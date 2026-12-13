@@ -1298,7 +1298,12 @@ function Rejilla({
                   setObservando({ alumno: a, signo })
                 }}
               >
-                <div className="flex items-center gap-1">
+                {/* `w-0 min-w-full`: el contenido no aporta ancho mínimo a la
+                    columna y luego llena la celda. Sin ello, en una tabla de
+                    ancho automático el nombre largo empujaba la columna fija
+                    más allá del ancho elegido (282 px en vez de 220 en móvil)
+                    y el `truncate` del botón no llegaba a recortar nada. */}
+                <div className="flex w-0 min-w-full items-center gap-1">
                   <span
                     className={`cifra shrink-0 text-center text-xs font-bold texto-suave ${DISPOSICION.cuadernoNumero.movil} ${DISPOSICION.cuadernoNumero.escritorio}`}
                   >
